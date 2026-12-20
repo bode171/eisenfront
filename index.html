@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14171a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Eisenfront">
+  <meta name="description" content="Eisenfront – modernes Echtzeit-Strategiespiel im Browser">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="src/style.css">
+  <title>Eisenfront</title>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="topbar">
+      <div class="res" title="Credits"><span class="ico ore"></span><span id="credits">0</span></div>
+      <div class="res power" title="Strom: verbraucht / erzeugt"><span class="ico">⚡</span><span id="power">0 / 0</span></div>
+      <button id="btn-special" title="Artillerieschlag"><span class="ring"></span><span class="lbl">Artillerie</span><span id="special-time"></span></button>
+      <div class="spacer"></div>
+      <button id="btn-pause" title="Menü">❚❚</button>
+    </div>
+
+    <div id="side">
+      <canvas id="minimap"></canvas>
+      <div id="tabs">
+        <button data-tab="bauen" class="active">Gebäude</button>
+        <button data-tab="truppen">Truppen</button>
+      </div>
+      <div class="grid" id="grid-bauen" data-tab="bauen"></div>
+      <div class="grid hidden" id="grid-truppen" data-tab="truppen"></div>
+      <p class="tip">Rechtsklick / lange drücken auf eine Einheit nimmt einen Auftrag zurück.</p>
+    </div>
+
+    <div id="bottom">
+      <div id="selinfo" class="empty"></div>
+      <div id="actions">
+        <button id="act-stop" class="u">Stopp</button>
+        <button id="act-amove" class="u">Angriffsmarsch</button>
+        <button id="act-rally" class="p">Sammelpunkt</button>
+        <button id="act-sell" class="s">Verkaufen</button>
+        <button id="act-army">Alle Truppen</button>
+        <button id="act-box" class="touch">Rahmen</button>
+        <button id="act-clear" class="touch">Abwählen</button>
+        <button id="act-home">Basis</button>
+      </div>
+    </div>
+
+    <button id="btn-build-toggle">Bauen</button>
+    <div id="toasts"></div>
+    <div id="hint"><span id="hint-text"></span><button id="hint-ok">✓</button><button id="hint-cancel">✕</button></div>
+  </div>
+  <div id="boxsel"></div>
+
+  <div id="overlay" class="show">
+    <div class="screen" id="screen-start">
+      <h1>EISENFRONT</h1>
+      <p class="sub">Echtzeit-Strategie · Gegenwart</p>
+      <div class="story">Die <b style="color:#3d8bff">Nordwacht-Allianz</b> trifft im Grenzland auf den <b style="color:#e04a3a">Stahlpakt</b>.
+        Baue deine Basis aus, fördere Erz und zerstöre alle feindlichen Gebäude.</div>
+      <div class="diff">
+        <span>Gegner:</span>
+        <label><input type="radio" name="diff" value="leicht"> Leicht</label>
+        <label><input type="radio" name="diff" value="normal" checked> Normal</label>
+        <label><input type="radio" name="diff" value="schwer"> Schwer</label>
+      </div>
+      <button class="big" id="btn-start">Gefecht starten</button>
+      <div class="help">
+        <div><h3>Maus &amp; Tastatur</h3>
+          <ul>
+            <li>Linksklick: auswählen · Ziehen: Rahmen</li>
+            <li>Rechtsklick: bewegen / angreifen</li>
+            <li>Doppelklick: alle gleichen Einheiten</li>
+            <li>WASD / Pfeile / Bildrand: Kamera</li>
+            <li>Mausrad: Zoom · Rechts ziehen: drehen</li>
+            <li>R: Angriffsmarsch · X: Stopp · Strg+1–9: Gruppen</li>
+          </ul></div>
+        <div><h3>Touch (iPad / iPhone)</h3>
+          <ul>
+            <li>Tippen auf Einheit: auswählen</li>
+            <li>Danach Tippen auf Boden/Feind: Befehl</li>
+            <li>Ein Finger ziehen: Kamera bewegen</li>
+            <li>Lange drücken + ziehen: Rahmen</li>
+            <li>Zwei Finger: zoomen und drehen</li>
+            <li>Doppeltippen: alle gleichen Einheiten</li>
+          </ul></div>
+      </div>
+      <p class="install">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone/iPad) oder das Installieren-Symbol im Browser wird Eisenfront zur App.</p>
+    </div>
+
+    <div class="screen hidden" id="screen-pause">
+      <h2>Pause</h2>
+      <button class="big" id="btn-resume">Weiterspielen</button>
+      <button id="btn-sound">Ton: an</button>
+      <button id="btn-fullscreen">Vollbild</button>
+      <button id="btn-restart">Neues Gefecht</button>
+    </div>
+
+    <div class="screen hidden" id="screen-end">
+      <h1 id="end-title">Sieg!</h1>
+      <p class="sub" id="end-sub"></p>
+      <div id="end-stats"></div>
+      <button class="big" id="btn-again">Neues Gefecht</button>
+    </div>
+  </div>
+
+  <div id="loading">Lade Eisenfront …</div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
