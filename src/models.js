@@ -1,6 +1,7 @@
 // 3D-Modelle, aus einfachen Grundformen zusammengesetzt (keine fremden Grafiken).
 import * as THREE from 'three';
 import { fogPatch } from './fog.js';
+import { drawFlag } from './flags.js';
 
 const matCache = new Map();
 function mat(color, opts = {}) {
@@ -11,7 +12,17 @@ function mat(color, opts = {}) {
   return matCache.get(key);
 }
 
-export function teamMaterials(teamColor) {
+const flagCache = new Map();
+function flagMaterial(code) {
+  if (!flagCache.has(code)) {
+    const tex = new THREE.CanvasTexture(drawFlag(code, 96, 64));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    flagCache.set(code, fogPatch(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, side: THREE.DoubleSide })));
+  }
+  return flagCache.get(code);
+}
+
+export function teamMaterials(teamColor, flagCode) {
   const team = new THREE.Color(teamColor);
   const body = new THREE.Color(0x59603f).lerp(team, 0.18);
   return {
@@ -28,6 +39,7 @@ export function teamMaterials(teamColor) {
     sand: mat(0x9c8b63, { roughness: 1 }),
     ore: mat(0xd39a3a, { roughness: 0.4, metalness: 0.5, emissive: 0x2a1600 }),
     light: mat(0xffe9a8, { emissive: 0xffd27a, emissiveIntensity: 1.5 }),
+    flag: flagCode ? flagMaterial(flagCode) : mat(team.getHex(), { roughness: 0.5, metalness: 0.2 }),
   };
 }
 
@@ -163,7 +175,7 @@ export function buildUnitModel(type, M) {
 function flag(M, x, y, z) {
   const g = new THREE.Group();
   g.add(cyl(0.06, 0.06, 5, M.metal, 0, 2.5, 0, 6));
-  const f = box(1.4, 0.9, 0.04, M.team, 0.72, 4.5, 0);
+  const f = box(1.5, 1.0, 0.04, M.flag, 0.77, 4.45, 0);
   g.add(f);
   g.position.set(x, y, z);
   return { group: g, cloth: f };

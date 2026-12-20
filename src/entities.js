@@ -1,6 +1,6 @@
 // Einheiten, Gebäude und Geschosse.
 import * as THREE from 'three';
-import { UNITS, BUILDINGS, WEAPONS, MAP } from './config.js';
+import { MAP } from './config.js';
 import { heightAt } from './terrain.js';
 import { buildUnitModel, buildBuildingModel, buildScaffold } from './models.js';
 
@@ -75,8 +75,8 @@ class Entity {
 export class Unit extends Entity {
   constructor(game, owner, type, x, z) {
     super(game, owner, type);
-    this.def = UNITS[type];
-    this.weapon = this.def.weapon ? WEAPONS[this.def.weapon] : null;
+    this.def = owner.defs.units[type];
+    this.weapon = this.def.weapon ? owner.defs.weapons[this.def.weapon] : null;
     this.hp = this.maxHp = this.def.hp;
     this.radius = this.def.radius;
     this.armor = this.def.armor;
@@ -489,7 +489,7 @@ export class Unit extends Entity {
 export class Building extends Entity {
   constructor(game, owner, type, cx, cz, instant = false) {
     super(game, owner, type);
-    this.def = BUILDINGS[type];
+    this.def = owner.defs.buildings[type];
     this.w = this.def.w; this.h = this.def.h;
     this.cx = cx; this.cz = cz;
     const wx = -MAP.half + (cx + this.w / 2) * MAP.cell;
@@ -508,7 +508,7 @@ export class Building extends Entity {
     // Sammelpunkt: vor dem Gebäude, leicht Richtung Kartenmitte
     const toC = Math.hypot(wx, wz) || 1;
     this.rally = { x: wx - (wx / toC) * (this.radius + 8), z: wz + this.sizeZ / 2 + 4 - (wz / toC) * 6 };
-    this.weapon = this.def.weapon ? WEAPONS[this.def.weapon] : null;
+    this.weapon = this.def.weapon ? owner.defs.weapons[this.def.weapon] : null;
     this.cooldown = 0; this.scanTimer = 0; this.target = null; this.turretYaw = 0; this.recoil = 0;
     this.seenByPlayer = owner.isPlayer;
     this.anim = Math.random() * 10;
@@ -570,8 +570,8 @@ export class Building extends Entity {
 
     // Produktion
     if (this.queue.length) {
-      const def = UNITS[this.queue[0]];
-      const speed = g.lowPower(this.owner) ? 0.5 : 1;
+      const def = this.owner.defs.units[this.queue[0]];
+      const speed = (g.lowPower(this.owner) ? 0.5 : 1) * this.owner.defs.prod;
       this.prodProgress += (dt * speed) / def.time;
       if (this.prodProgress >= 1) {
         this.prodProgress = 0;

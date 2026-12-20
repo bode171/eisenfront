@@ -1,6 +1,7 @@
 // Bedienoberfläche: Leisten, Bau-Menü, Minikarte, Meldungen.
 import * as THREE from 'three';
-import { UNITS, BUILDINGS, SPECIAL, MAP } from './config.js';
+import { UNITS, BUILDINGS, MAP } from './config.js';
+import { flagUrl } from './flags.js';
 import { buildUnitModel, buildBuildingModel, teamMaterials } from './models.js';
 import { setFogAll } from './fog.js';
 import { heightAt, ORE_FIELDS } from './terrain.js';
@@ -10,7 +11,7 @@ const BUILD_LIST = ['kraftwerk', 'raffinerie', 'kaserne', 'fahrzeugwerk', 'gesch
 const UNIT_LIST = ['schuetze', 'panzerjaeger', 'spaehwagen', 'kampfpanzer', 'raketenwerfer', 'sammler'];
 
 // Vorschaubilder der Modelle einmalig rendern
-export function makeThumbnails(color) {
+export function makeThumbnails(color, flagCode) {
   const out = {};
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 160;
@@ -20,7 +21,7 @@ export function makeThumbnails(color) {
   } catch { return out; }
   r.toneMapping = THREE.ACESFilmicToneMapping;
   setFogAll(255);
-  const M = teamMaterials(color);
+  const M = teamMaterials(color, flagCode);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xdde8ff, 0x554433, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(5, 10, 7); scene.add(sun);
@@ -166,6 +167,9 @@ export class UI {
     this.input = input;
     const g = this.game;
     this.minimap = new Minimap($('#minimap'), g, input, this.rig);
+    const nat = $('#nation');
+    nat.innerHTML = `<img src="${flagUrl(g.player.nation.code)}" alt=""><span>${g.player.nation.name}</span>`;
+    nat.title = `${g.player.nation.bonus}: ${g.player.nation.text} – Gegner: ${g.enemy.name}`;
     this.buildButtons();
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => this.setTab(b.dataset.tab)));
     $('#btn-special').addEventListener('click', () => {
@@ -208,7 +212,7 @@ export class UI {
     const g = this.game, input = this.input;
     const make = (list, container, isUnit) => {
       for (const t of list) {
-        const def = isUnit ? UNITS[t] : BUILDINGS[t];
+        const def = isUnit ? g.player.defs.units[t] : g.player.defs.buildings[t];
         const b = document.createElement('button');
         b.className = 'item';
         b.innerHTML = `<img src="${this.thumbs[t] || ''}" alt=""><span class="nm">${def.name}</span><span class="cost">${def.cost}</span><span class="badge"></span><span class="prog"></span><span class="lock"></span>`;
@@ -357,7 +361,7 @@ export class UI {
     const sp = $('#btn-special');
     const ready = g.specialReady(p);
     sp.classList.toggle('ready', ready);
-    const frac = ready ? 1 : Math.max(0, 1 - p.specialTimer / SPECIAL.artillerie.cooldown);
+    const frac = ready ? 1 : Math.max(0, 1 - p.specialTimer / p.defs.special.cooldown);
     sp.style.setProperty('--p', `${frac * 360}deg`);
     $('#special-time').textContent = ready ? 'bereit' : g.has(p, 'hq') ? `${Math.ceil(Math.max(0, p.specialTimer))} s` : '—';
     this.timer -= dt;

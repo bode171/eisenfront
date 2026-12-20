@@ -1,6 +1,7 @@
 // Spielzustand: Spieler, Einheiten, Gebäude, Wirtschaft, Kampf, Sieg/Niederlage.
 import * as THREE from 'three';
-import { MAP, UNITS, BUILDINGS, SPECIAL, START, FACTIONS, DIFFICULTY } from './config.js';
+import { MAP, UNITS, BUILDINGS, DIFFICULTY } from './config.js';
+import { nationByCode, nationDefs, contrastColor, NATIONS } from './nations.js';
 import { Terrain, BASES, heightAt } from './terrain.js';
 import { NavGrid } from './nav.js';
 import { FogOfWar } from './fog.js';
@@ -17,7 +18,7 @@ export class Game {
     this.audio = audio;
     this.time = 0;
     this.difficulty = DIFFICULTY[opts.difficulty || 'normal'];
-    this.terrain = new Terrain(scene);
+    this.terrain = opts.terrain || new Terrain(scene);
     this.nav = new NavGrid(this.terrain);
     this.fog = new FogOfWar();
     this.effects = new Effects(scene, audio);
@@ -33,21 +34,27 @@ export class Game {
     this.over = null;
     this.hash = new Map();
 
-    const mk = (id, faction, isPlayer, base, heading) => ({
-      id, faction, isPlayer, isAI: !isPlayer, base, startHeading: heading,
-      name: FACTIONS[faction].name, color: FACTIONS[faction].color, css: FACTIONS[faction].css,
-      materials: teamMaterials(FACTIONS[faction].color),
-      credits: START.credits, construction: null,
-      specialTimer: SPECIAL.artillerie.firstReady,
-      power: { made: 0, used: 0 },
-      stats: { built: 0, lost: 0, killed: 0 },
-    });
-    this.player = mk(0, 'nordwacht', true, BASES[0], Math.PI);
-    this.enemy = mk(1, 'stahlpakt', false, BASES[1], 0);
+    const mk = (id, nation, color, isPlayer, base, heading) => {
+      const defs = nationDefs(nation);
+      return {
+        id, nation, defs, isPlayer, isAI: !isPlayer, base, startHeading: heading,
+        name: nation.name, color, css: '#' + color.toString(16).padStart(6, '0'),
+        materials: teamMaterials(color, nation.code),
+        credits: defs.startCredits, construction: null,
+        specialTimer: defs.special.firstReady,
+        power: { made: 0, used: 0 },
+        stats: { built: 0, lost: 0, killed: 0 },
+      };
+    };
+    const pn = nationByCode(opts.playerNation) || nationByCode('DEU');
+    let en = nationByCode(opts.enemyNation);
+    if (!en || en === pn) { const others = NATIONS.filter(n => n !== pn); en = others[Math.floor(Math.random() * others.length)]; }
+    this.player = mk(0, pn, pn.color, true, BASES[0], Math.PI);
+    this.enemy = mk(1, en, contrastColor(pn.color, en.color), false, BASES[1], 0);
     this.players = [this.player, this.enemy];
 
     for (const p of this.players) {
-      const hq = BUILDINGS.hq;
+      const hq = p.defs.buildings.hq;
       const c = this.nav.toCell(p.base.x, p.base.z);
       const b = this.addBuilding(p, 'hq', c.x - Math.floor(hq.w / 2), c.z - Math.floor(hq.h / 2), true);
       const dir = p.isPlayer ? -1 : 1;
@@ -170,7 +177,7 @@ export class Game {
   }
 
   addCredits(owner, amount) {
-    owner.credits += amount * (owner.isAI ? this.difficulty.income : 1);
+    owner.credits += amount * owner.defs.income * (owner.isAI ? this.difficulty.income : 1);
   }
 
   // --- Strom
@@ -189,17 +196,17 @@ export class Game {
     return this.buildings.some(b => !b.dead && b.owner === owner && b.type === type && !b.isConstructing);
   }
   requirementsMet(owner, type) {
-    const req = BUILDINGS[type]?.requires || [];
+    const req = owner.defs.buildings[type]?.requires || [];
     return req.every(r => this.has(owner, r));
   }
   missingRequirement(owner, type) {
-    const req = BUILDINGS[type]?.requires || [];
+    const req = owner.defs.buildings[type]?.requires || [];
     const miss = req.find(r => !this.has(owner, r));
     return miss ? BUILDINGS[miss].name : null;
   }
 
   canPlace(owner, type, cx, cz) {
-    const d = BUILDINGS[type];
+    const d = owner.defs.buildings[type];
     if (!this.nav.areaFree(cx - 1, cz - 1, d.w + 2, d.h + 2)) {
       // eine Zelle Abstand zu anderen Gebäuden, damit Wege frei bleiben
       if (!this.nav.areaFree(cx, cz, d.w, d.h)) return false;
@@ -218,7 +225,7 @@ export class Game {
   }
 
   placeBuilding(owner, type, cx, cz) {
-    const d = BUILDINGS[type];
+    const d = owner.defs.buildings[type];
     if (owner.construction && !owner.construction.dead) return 'busy';
     if (!this.requirementsMet(owner, type)) return 'req';
     if (owner.credits < d.cost) return 'money';
@@ -250,7 +257,7 @@ export class Game {
     if (b.dead || b.type === 'hq') return;
     const refund = Math.floor(b.def.cost * (b.isConstructing ? b.progress : 0.5));
     b.owner.credits += refund;
-    for (const t of b.queue) b.owner.credits += UNITS[t].cost;
+    for (const t of b.queue) b.owner.credits += b.owner.defs.units[t].cost;
     b.queue = [];
     if (b.owner.construction === b) b.owner.construction = null;
     this.kill(b, null, true);
@@ -263,7 +270,7 @@ export class Game {
     return this.buildings.filter(b => !b.dead && b.owner === owner && b.type === from && !b.isConstructing);
   }
   enqueue(owner, unitType) {
-    const def = UNITS[unitType];
+    const def = owner.defs.units[unitType];
     const list = this.producersFor(owner, unitType);
     if (!list.length) return 'req';
     if (owner.credits < def.cost) return 'money';
@@ -280,7 +287,7 @@ export class Game {
       if (i >= 0) {
         b.queue.splice(i, 1);
         if (i === 0) b.prodProgress = 0;
-        owner.credits += UNITS[unitType].cost;
+        owner.credits += owner.defs.units[unitType].cost;
         return true;
       }
     }
@@ -413,10 +420,10 @@ export class Game {
   }
 
   // --- Spezialwaffe
-  specialReady(owner) { return owner.specialTimer <= 0 && this.has(owner, SPECIAL.artillerie.requires); }
+  specialReady(owner) { return owner.specialTimer <= 0 && this.has(owner, owner.defs.special.requires); }
   useSpecial(owner, x, z) {
     if (!this.specialReady(owner)) return false;
-    const s = SPECIAL.artillerie;
+    const s = owner.defs.special;
     owner.specialTimer = s.cooldown;
     const from = owner.base;
     for (let i = 0; i < s.shells; i++) {
@@ -433,7 +440,7 @@ export class Game {
     const shooter = { owner: s.owner, pos: new THREE.Vector3(s.x, 0, s.z), dead: false };
     const dir = new THREE.Vector3(s.from.x - s.x, 0, s.from.z - s.z).normalize();
     const from = new THREE.Vector3(s.x + dir.x * 60, 70, s.z + dir.z * 60);
-    const weapon = { dmg: SPECIAL.artillerie.dmg, splash: SPECIAL.artillerie.splash, projectile: 'strike', speed: 60, vs: { inf: 1, veh: 0.8, bld: 0.9 } };
+    const weapon = { dmg: s.owner.defs.special.dmg, splash: s.owner.defs.special.splash, projectile: 'strike', speed: 60, vs: { inf: 1, veh: 0.8, bld: 0.9 } };
     const target = { pos: new THREE.Vector3(s.x, heightAt(s.x, s.z), s.z), isBuilding: true };
     const p = new Projectile(this, shooter, weapon, from, target, target.pos);
     p.target = null;

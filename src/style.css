@@ -200,3 +200,23 @@ body.can-sell #actions .s { display: inline-block; }
   .screen h1 { font-size: 40px; }
   .help { display: none; }
 }
+
+/* Nationen-Auswahl */
+.pick-title { color: var(--accent); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 13px; margin-top: 4px; }
+.nations { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; width: 100%; }
+.screen .nat {
+  min-width: 0; display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 8px;
+  background: rgba(255,255,255,0.06); border: 1px solid var(--line); font-size: 12px; font-weight: 600; text-align: left; line-height: 1.15;
+}
+.nat img { width: 30px; height: 20px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,0.4); flex-shrink: 0; }
+.screen .nat.active { background: rgba(232, 162, 58, 0.22); border-color: var(--accent); }
+.bonus { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 10px; background: rgba(0,0,0,0.35); border: 1px solid var(--line); text-align: left; min-height: 52px; }
+.bonus img { width: 54px; height: 36px; border-radius: 3px; }
+.bonus small { color: #cfd3cc; }
+.opts { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.opts label { display: flex; align-items: center; gap: 6px; }
+.opts select { font: inherit; color: var(--text); background: #262c32; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.res.nation { gap: 8px; font-weight: 600; cursor: help; }
+.res.nation img { width: 27px; height: 18px; border-radius: 2px; }
+@media (max-width: 760px), (max-height: 520px) { .res.nation span { display: none; } }
+body.menu #hud { display: none; }

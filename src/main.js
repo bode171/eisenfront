@@ -6,6 +6,10 @@ import { CameraRig, Input } from './input.js';
 import { UI, makeThumbnails } from './ui.js';
 import { Audio } from './audio.js';
 import { DIFFICULTY, UNITS, BUILDINGS } from './config.js';
+import { Terrain } from './terrain.js';
+import { setFogAll } from './fog.js';
+import { NATIONS, nationByCode } from './nations.js';
+import { flagUrl } from './flags.js';
 
 const $ = (s) => document.querySelector(s);
 const mobile = matchMedia('(pointer: coarse)').matches;
@@ -40,16 +44,38 @@ const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1, 900)
 const rig = new CameraRig(camera);
 const audio = new Audio();
 
-const thumbs = makeThumbnails(0x3d8bff);
-const game = new Game(scene, audio, { difficulty: 'normal' });
-const ui = new UI(game, rig, thumbs);
-const input = new Input(game, rig, renderer, ui);
-ui.attach(input);
+// Im Menü nur die Landschaft zeigen; das Gefecht entsteht erst nach der Nationen-Wahl
+const terrain = new Terrain(scene);
+setFogAll(255);
+let game = null, ui = null, input = null;
 
 let state = 'menu'; // menu | play | pause | over
 rig.jumpTo(0, 10);
 rig.distGoal = rig.dist = 120;
-game.fog.enabled = false; // im Menü die ganze Karte zeigen
+
+// --- Nationen-Auswahl
+const saved = JSON.parse(localStorage.getItem('eisenfront-wahl') || '{}');
+let chosen = nationByCode(saved.player) || nationByCode('DEU');
+const pickBox = $('#pick-player');
+for (const n of NATIONS) {
+  const b = document.createElement('button');
+  b.className = 'nat';
+  b.dataset.code = n.code;
+  b.innerHTML = `<img src="${flagUrl(n.code)}" alt=""><span>${n.name}</span>`;
+  b.addEventListener('click', () => { chosen = n; updatePick(); });
+  pickBox.appendChild(b);
+}
+const enemySel = $('#pick-enemy');
+enemySel.innerHTML = '<option value="">Zufällig</option>' + NATIONS.map(n => `<option value="${n.code}">${n.name}</option>`).join('');
+enemySel.value = saved.enemy || '';
+if (saved.diff) $('#pick-diff').value = saved.diff;
+function updatePick() {
+  pickBox.querySelectorAll('.nat').forEach(b => b.classList.toggle('active', b.dataset.code === chosen.code));
+  $('#pick-bonus').innerHTML = `<img src="${flagUrl(chosen.code)}" alt=""><div><b>${chosen.name}</b> · ${chosen.bonus}<br><small>${chosen.text}</small></div>`;
+  [...enemySel.options].forEach(o => { o.disabled = o.value === chosen.code; });
+  if (enemySel.value === chosen.code) enemySel.value = '';
+}
+updatePick();
 
 function onResize() {
   renderer.setSize(innerWidth, innerHeight);
@@ -65,19 +91,31 @@ function showScreen(id) {
 
 $('#btn-start').addEventListener('click', () => {
   audio.unlock();
-  const diff = document.querySelector('input[name="diff"]:checked')?.value || 'normal';
-  game.difficulty = DIFFICULTY[diff];
-  game.ai.diff = DIFFICULTY[diff];
-  game.ai.waveSize = DIFFICULTY[diff].firstWave;
-  game.fog.enabled = true;
+  const diff = $('#pick-diff').value || 'normal';
+  localStorage.setItem('eisenfront-wahl', JSON.stringify({ player: chosen.code, enemy: enemySel.value, diff }));
+  startGame(chosen.code, enemySel.value, diff);
+  document.body.classList.remove('menu');
   const base = game.player.base;
   rig.jumpTo(base.x + 4, base.z - 4);
   rig.distGoal = mobile ? 62 : 72;
   state = 'play';
   showScreen(null);
+  ui.toast(`${game.player.name} gegen ${game.enemy.name}`, 'info');
+  ui.toast(`Dein Vorteil – ${game.player.nation.bonus}: ${game.player.nation.text}`, 'good');
   ui.toast('Baue zuerst ein Kraftwerk, dann eine Raffinerie.', 'info');
 });
-ui.onAction('pause', () => { if (state === 'play') { state = 'pause'; showScreen('screen-pause'); } });
+
+function startGame(playerNation, enemyNation, diff) {
+  const pn = nationByCode(playerNation);
+  const thumbs = makeThumbnails(pn.color, pn.code);
+  game = new Game(scene, audio, { difficulty: diff, terrain, playerNation, enemyNation });
+  ui = new UI(game, rig, thumbs);
+  input = new Input(game, rig, renderer, ui);
+  ui.attach(input);
+  ui.onAction('pause', () => { if (state === 'play') { state = 'pause'; showScreen('screen-pause'); } });
+  game.on('over', onOver);
+  window.eisenfront = { game, input, rig, UNITS, BUILDINGS };
+}
 $('#btn-resume').addEventListener('click', () => { state = 'play'; showScreen(null); });
 $('#btn-sound').addEventListener('click', (e) => { audio.enabled = !audio.enabled; e.target.textContent = `Ton: ${audio.enabled ? 'an' : 'aus'}`; });
 $('#btn-fullscreen').addEventListener('click', () => {
@@ -93,7 +131,7 @@ addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') { state = 'pause'; showScreen('screen-pause'); } });
 
-game.on('over', (result) => {
+function onOver(result) {
   setTimeout(() => {
     state = 'over';
     $('#end-title').textContent = result === 'win' ? 'Sieg!' : 'Niederlage';
@@ -107,10 +145,8 @@ game.on('over', (result) => {
       <span>Spielzeit</span><span>${m}:${String(s).padStart(2, '0')}</span><span></span>`;
     showScreen('screen-end');
   }, 2500);
-});
+}
 
-// Zum Testen und Ausprobieren in der Browser-Konsole
-window.eisenfront = { game, input, rig, UNITS, BUILDINGS };
 
 let last = performance.now();
 let menuAngle = 0;
@@ -121,12 +157,11 @@ function frame(now) {
   if (state === 'menu') {
     menuAngle += dt * 0.05;
     rig.yawGoal = menuAngle;
-    game.update(dt * 0.0001);
   } else if (state === 'play' || state === 'over') {
     game.update(dt);
   }
-  if (state !== 'pause') input.update(dt);
-  rig.update(dt, game.effects.shakeAmount * 0.8);
+  if (state !== 'pause' && input) input.update(dt);
+  rig.update(dt, game ? game.effects.shakeAmount * 0.8 : 0);
   // Schatten folgen der Kamera
   const t = rig.target;
   const ext = Math.min(110, rig.dist * 0.95 + 20);
@@ -135,11 +170,13 @@ function frame(now) {
   const sc = sun.shadow.camera;
   if (sc.right !== ext) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 10; sc.far = 260; sc.updateProjectionMatrix(); }
   // Lebensbalken
-  for (const u of game.units) u.updateBar(camera, game.isVisibleToPlayer(u) && state !== 'menu');
-  for (const b of game.buildings) b.updateBar(camera, (b.owner.isPlayer || b.seenByPlayer) && state !== 'menu');
-  game.effects.setScale(renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)) / renderer.getPixelRatio() * renderer.getPixelRatio());
+  if (game) {
+    for (const u of game.units) u.updateBar(camera, game.isVisibleToPlayer(u));
+    for (const b of game.buildings) b.updateBar(camera, b.owner.isPlayer || b.seenByPlayer);
+    game.effects.setScale(renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)) / renderer.getPixelRatio() * renderer.getPixelRatio());
+  }
   audio.setListener(t.x, t.z, rig.dist);
-  if (state !== 'menu') ui.update(dt);
+  if (ui) ui.update(dt);
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);

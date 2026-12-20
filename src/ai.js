@@ -1,5 +1,5 @@
 // Einfacher KI-Gegner: baut eine Basis, sammelt Erz, stellt Truppen auf und greift in Wellen an.
-import { BUILDINGS, UNITS, MAP } from './config.js';
+import { MAP } from './config.js';
 
 const BUILD_ORDER = [
   'kraftwerk', 'raffinerie', 'kaserne', 'kraftwerk', 'fahrzeugwerk', 'geschuetzturm',
@@ -42,7 +42,7 @@ export class AI {
     // 1. Bauen
     if (!me.construction && this.buildDelay <= 0) {
       const next = this.nextBuilding();
-      if (next && me.credits >= BUILDINGS[next].cost) {
+      if (next && me.credits >= me.defs.buildings[next].cost) {
         const spot = this.findSpot(next);
         if (spot) { g.placeBuilding(me, next, spot.x, spot.z); this.buildDelay = this.diff.buildDelay; }
       }
@@ -51,7 +51,7 @@ export class AI {
     const refineries = this.count('raffinerie');
     const harvesters = this.units(u => u.type === 'sammler').length;
     const reserve = me.construction ? 0 : 400;
-    if (harvesters < refineries * 2 && me.credits > UNITS.sammler.cost + reserve && this.queued('sammler') === 0) g.enqueue(me, 'sammler');
+    if (harvesters < refineries * 2 && me.credits > me.defs.units.sammler.cost + reserve && this.queued('sammler') === 0) g.enqueue(me, 'sammler');
     const army = this.units(u => !!u.weapon);
     if (army.length < 40) {
       for (const b of g.buildings) {
@@ -59,7 +59,7 @@ export class AI {
         let pick = null;
         if (b.type === 'kaserne') pick = Math.random() < 0.6 ? 'schuetze' : 'panzerjaeger';
         if (b.type === 'fahrzeugwerk') { const r = Math.random(); pick = r < 0.6 ? 'kampfpanzer' : r < 0.8 ? 'raketenwerfer' : 'spaehwagen'; }
-        if (pick && me.credits > UNITS[pick].cost + reserve) g.enqueue(me, pick);
+        if (pick && me.credits > me.defs.units[pick].cost + reserve) g.enqueue(me, pick);
       }
     }
     // 3. Angriff
@@ -115,7 +115,7 @@ export class AI {
   }
 
   findSpot(type) {
-    const g = this.game, d = BUILDINGS[type];
+    const g = this.game, d = this.me.defs.buildings[type];
     const hq = g.buildings.find(b => b.owner === this.me && b.type === 'hq') || g.buildings.find(b => b.owner === this.me);
     if (!hq) return null;
     const c = g.nav.toCell(hq.pos.x, hq.pos.z);

@@ -12,6 +12,12 @@ installiert werden (PWA).
 
 Voraussetzung am PC: [Node.js](https://nodejs.org) (ist bereits installiert).
 
+## Nationen
+
+Spielbar sind die 19 Staaten der G20. Jede Nation hat ihre Flagge, eine Teamfarbe und einen eigenen
+Vorteil (z. B. Deutschland: stärkere Kampfpanzer, USA: schnellerer Artillerieschlag, China: günstigere
+Infanterie). Die Werte stehen in `src/nations.js`. Der Konflikt im Spiel ist frei erfunden.
+
 ## Steuerung
 
 | | Maus & Tastatur | Touch |
@@ -32,4 +38,4 @@ npm run build    # fertige Dateien in dist/ (für Webhosting)
 Aufbau: `src/config.js` (alle Spielwerte), `terrain.js` (Karte), `nav.js` (Wegfindung),
 `entities.js` (Einheiten, Gebäude, Geschosse), `game.js` (Spielregeln), `ai.js` (Gegner),
 `effects.js` (Explosionen, Rauch), `fog.js` (Nebel des Krieges), `input.js` (Steuerung),
-`ui.js` (Oberfläche), `models.js` (3D-Modelle aus Grundformen), `audio.js` (Geräusche).
+`ui.js` (Oberfläche), `nations.js` (Nationen und Vorteile), `flags.js` (Flaggen), `models.js` (3D-Modelle aus Grundformen), `audio.js` (Geräusche).
