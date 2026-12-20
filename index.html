@@ -68,6 +68,8 @@
       <div class="pick-title">Deine Nation</div>
       <div class="nations" id="pick-player"></div>
       <div class="bonus" id="pick-bonus"></div>
+      <div class="pick-title">Deine Farbe</div>
+      <div class="colors" id="pick-color"></div>
       <div class="opts">
         <label>Gegner:
           <select id="pick-enemy"></select>
@@ -81,6 +83,10 @@
         </label>
       </div>
       <button class="big" id="btn-start">Gefecht starten</button>
+      <div class="settings">
+        <label class="vol">🔊 Lautstärke <input type="range" class="volume" min="0" max="100" step="5"><span class="vol-val"></span></label>
+      </div>
+
       <div class="help">
         <div><h3>Maus &amp; Tastatur</h3>
           <ul>
@@ -107,6 +113,10 @@
     <div class="screen hidden" id="screen-pause">
       <h2>Pause</h2>
       <button class="big" id="btn-resume">Weiterspielen</button>
+      <h3 class="set-title">Einstellungen</h3>
+      <div class="settings">
+        <label class="vol">🔊 Lautstärke <input type="range" class="volume" min="0" max="100" step="5"><span class="vol-val"></span></label>
+      </div>
       <button id="btn-sound">Ton: an</button>
       <button id="btn-fullscreen">Vollbild</button>
       <button id="btn-restart">Neues Gefecht</button>

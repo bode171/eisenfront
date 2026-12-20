@@ -49,8 +49,9 @@ export class Game {
     const pn = nationByCode(opts.playerNation) || nationByCode('DEU');
     let en = nationByCode(opts.enemyNation);
     if (!en || en === pn) { const others = NATIONS.filter(n => n !== pn); en = others[Math.floor(Math.random() * others.length)]; }
-    this.player = mk(0, pn, pn.color, true, BASES[0], Math.PI);
-    this.enemy = mk(1, en, contrastColor(pn.color, en.color), false, BASES[1], 0);
+    const pc = opts.playerColor ?? pn.color;
+    this.player = mk(0, pn, pc, true, BASES[0], Math.PI);
+    this.enemy = mk(1, en, contrastColor(pc, en.color), false, BASES[1], 0);
     this.players = [this.player, this.enemy];
 
     for (const p of this.players) {

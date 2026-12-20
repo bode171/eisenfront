@@ -220,3 +220,14 @@ body.can-sell #actions .s { display: inline-block; }
 .res.nation img { width: 27px; height: 18px; border-radius: 2px; }
 @media (max-width: 760px), (max-height: 520px) { .res.nation span { display: none; } }
 body.menu #hud { display: none; }
+
+/* Farbwahl und Einstellungen */
+.colors { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.screen .sw { min-width: 0; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.screen .sw img { width: 30px; height: 20px; border-radius: 2px; }
+.screen .sw.active { border-color: #fff; box-shadow: 0 0 0 3px var(--accent); }
+.settings { display: flex; gap: 12px; justify-content: center; }
+.vol { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+.vol input { width: 170px; accent-color: var(--accent); }
+.vol-val { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.set-title { margin: 6px 0 0; color: var(--accent); font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; }

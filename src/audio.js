@@ -3,6 +3,7 @@ export class Audio {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+    this.volume = 0.7; // 0 bis 1
     this.listener = { x: 0, z: 0, zoom: 1 };
     this.last = {};
   }
@@ -14,13 +15,18 @@ export class Audio {
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.5;
+    this.master.gain.value = this.volume * 0.75;
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp); comp.connect(this.ctx.destination);
     const len = this.ctx.sampleRate * 2;
     this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.master) this.master.gain.setTargetAtTime(this.volume * 0.75, this.ctx.currentTime, 0.02);
   }
 
   setListener(x, z, dist) { this.listener.x = x; this.listener.z = z; this.listener.dist = dist; }

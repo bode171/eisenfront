@@ -56,6 +56,22 @@ rig.distGoal = rig.dist = 120;
 // --- Nationen-Auswahl
 const saved = JSON.parse(localStorage.getItem('eisenfront-wahl') || '{}');
 let chosen = nationByCode(saved.player) || nationByCode('DEU');
+let chosenColor = JSON.parse(localStorage.getItem('eisenfront-einstellungen') || '{}').color ?? null; // null = Farbe der Nation
+const COLORS = [0x3d8bff, 0xe04a3a, 0x2fa84f, 0xf2c200, 0xff8c1a, 0x9b59d6, 0x1fc8c8, 0xff6fb0, 0xe8e4dc, 0x6a6f78];
+const colorBox = $('#pick-color');
+function updateColors() {
+  colorBox.innerHTML = '';
+  const mk = (value, html, title) => {
+    const b = document.createElement('button');
+    b.className = 'sw' + (chosenColor === value ? ' active' : '');
+    b.title = title; b.innerHTML = html;
+    if (value !== null) b.style.background = '#' + value.toString(16).padStart(6, '0');
+    b.addEventListener('click', () => { chosenColor = value; updateColors(); saveSettings(); });
+    colorBox.appendChild(b);
+  };
+  mk(null, `<img src="${flagUrl(chosen.code)}" alt="">`, 'Farbe der Nation');
+  for (const c of COLORS) mk(c, '', 'Eigene Farbe');
+}
 const pickBox = $('#pick-player');
 for (const n of NATIONS) {
   const b = document.createElement('button');
@@ -74,6 +90,7 @@ function updatePick() {
   $('#pick-bonus').innerHTML = `<img src="${flagUrl(chosen.code)}" alt=""><div><b>${chosen.name}</b> · ${chosen.bonus}<br><small>${chosen.text}</small></div>`;
   [...enemySel.options].forEach(o => { o.disabled = o.value === chosen.code; });
   if (enemySel.value === chosen.code) enemySel.value = '';
+  updateColors();
 }
 updatePick();
 
@@ -107,8 +124,9 @@ $('#btn-start').addEventListener('click', () => {
 
 function startGame(playerNation, enemyNation, diff) {
   const pn = nationByCode(playerNation);
-  const thumbs = makeThumbnails(pn.color, pn.code);
-  game = new Game(scene, audio, { difficulty: diff, terrain, playerNation, enemyNation });
+  const color = chosenColor ?? pn.color;
+  const thumbs = makeThumbnails(color, pn.code);
+  game = new Game(scene, audio, { difficulty: diff, terrain, playerNation, enemyNation, playerColor: color });
   ui = new UI(game, rig, thumbs);
   input = new Input(game, rig, renderer, ui);
   ui.attach(input);
@@ -117,7 +135,24 @@ function startGame(playerNation, enemyNation, diff) {
   window.eisenfront = { game, input, rig, UNITS, BUILDINGS };
 }
 $('#btn-resume').addEventListener('click', () => { state = 'play'; showScreen(null); });
-$('#btn-sound').addEventListener('click', (e) => { audio.enabled = !audio.enabled; e.target.textContent = `Ton: ${audio.enabled ? 'an' : 'aus'}`; });
+$('#btn-sound').addEventListener('click', (e) => { audio.enabled = !audio.enabled; e.target.textContent = `Ton: ${audio.enabled ? 'an' : 'aus'}`; saveSettings(); });
+
+// --- Einstellungen (werden im Browser gespeichert)
+function saveSettings() {
+  localStorage.setItem('eisenfront-einstellungen', JSON.stringify({ volume: audio.volume, sound: audio.enabled, color: chosenColor }));
+}
+{
+  const st = JSON.parse(localStorage.getItem('eisenfront-einstellungen') || '{}');
+  if (typeof st.volume === 'number') audio.setVolume(st.volume);
+  if (st.sound === false) { audio.enabled = false; $('#btn-sound').textContent = 'Ton: aus'; }
+  const sliders = document.querySelectorAll('.volume');
+  const show = () => sliders.forEach(s => { s.value = Math.round(audio.volume * 100); s.nextElementSibling.textContent = `${Math.round(audio.volume * 100)} %`; });
+  sliders.forEach(s => {
+    s.addEventListener('input', () => { audio.unlock(); audio.setVolume(s.value / 100); show(); });
+    s.addEventListener('change', () => { audio.play('boom'); saveSettings(); });
+  });
+  show();
+}
 $('#btn-fullscreen').addEventListener('click', () => {
   const el = document.documentElement;
   if (document.fullscreenElement) document.exitFullscreen?.();
