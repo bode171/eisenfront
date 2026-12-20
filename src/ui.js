@@ -51,106 +51,6 @@ export function makeThumbnails(color, flagCode) {
   return out;
 }
 
-class Minimap {
-  constructor(canvas, game, input, rig) {
-    this.c = canvas; this.g = canvas.getContext('2d');
-    this.game = game; this.input = input; this.rig = rig;
-    this.pings = [];
-    this.bg = document.createElement('canvas');
-    const N = MAP.n;
-    this.bg.width = this.bg.height = N;
-    const bg = this.bg.getContext('2d');
-    const img = bg.createImageData(N, N);
-    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-      const w = game.nav.toWorld(x, z);
-      const h = heightAt(w.x, w.z);
-      let col;
-      if (h < MAP.waterLevel) col = [50, 95, 120];
-      else if (game.nav.static[z * N + x]) col = [95, 92, 84];
-      else { const k = Math.max(0, Math.min(1, (h + 2) / 12)); col = [74 + k * 40, 98 + k * 25, 56 + k * 20]; }
-      const i = (z * N + x) * 4;
-      img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
-    }
-    bg.putImageData(img, 0, 0);
-    this.fogC = document.createElement('canvas'); this.fogC.width = this.fogC.height = N;
-    this.fogImg = this.fogC.getContext('2d').createImageData(N, N);
-    this.bind();
-  }
-  toWorld(e) {
-    const r = this.c.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * MAP.size - MAP.half, z: ((e.clientY - r.top) / r.height) * MAP.size - MAP.half };
-  }
-  bind() {
-    let down = false;
-    this.c.addEventListener('contextmenu', e => e.preventDefault());
-    this.c.addEventListener('pointerdown', e => {
-      e.stopPropagation();
-      const w = this.toWorld(e);
-      if (e.button === 2) {
-        const units = this.input.ownUnits();
-        if (units.length) this.game.issueMove(units, w.x, w.z, this.input.mode?.type === 'attackMove');
-        return;
-      }
-      down = true; this.c.setPointerCapture(e.pointerId);
-      this.rig.moveTo(w.x, w.z);
-    });
-    this.c.addEventListener('pointermove', e => { if (down) { const w = this.toWorld(e); this.rig.moveTo(w.x, w.z); } });
-    this.c.addEventListener('pointerup', () => { down = false; });
-  }
-  ping(pos) { this.pings.push({ x: pos.x, z: pos.z, t: 0 }); }
-  draw(dt) {
-    const c = this.c, g = this.g, game = this.game;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
-    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    g.imageSmoothingEnabled = true;
-    g.drawImage(this.bg, 0, 0, W, H);
-    const s = W / MAP.size;
-    const P = (x, z) => [(x + MAP.half) * s, (z + MAP.half) * s];
-    g.fillStyle = '#d8a440';
-    for (const f of ORE_FIELDS) {
-      const left = game.terrain.oreNodes.filter(n => n.field === f && n.amount > 0).length;
-      if (!left || !game.fog.isExplored(f.x, f.z)) continue;
-      const [x, y] = P(f.x, f.z); g.beginPath(); g.arc(x, y, 3.5 * s * (0.4 + left / 22), 0, 6.28); g.fill();
-    }
-    for (const b of game.buildings) {
-      if (!b.owner.isPlayer && !b.seenByPlayer && game.fog.enabled) continue;
-      g.fillStyle = b.owner.css;
-      const [x, y] = P(b.pos.x - b.sizeX / 2, b.pos.z - b.sizeZ / 2);
-      g.fillRect(x, y, b.sizeX * s, b.sizeZ * s);
-    }
-    for (const u of game.units) {
-      if (!u.owner.isPlayer && !game.isVisibleToPlayer(u)) continue;
-      g.fillStyle = u.selected ? '#ffffff' : u.owner.css;
-      const [x, y] = P(u.pos.x, u.pos.z);
-      const r = (u.isInfantry ? 1.6 : 2.4) * dpr;
-      g.fillRect(x - r / 2, y - r / 2, r, r);
-    }
-    // Nebel
-    if (game.fog.enabled) {
-      const fd = this.fogImg.data, ex = game.fog.explored, vi = game.fog.visible;
-      for (let i = 0; i < ex.length; i++) { fd[i * 4 + 3] = vi[i] ? 0 : ex[i] ? 120 : 235; }
-      this.fogC.getContext('2d').putImageData(this.fogImg, 0, 0);
-      g.drawImage(this.fogC, 0, 0, W, H);
-    }
-    // Sichtbereich der Kamera
-    const corners = [[0, 0], [innerWidth, 0], [innerWidth, innerHeight], [0, innerHeight]].map(([x, y]) => this.input.groundAt(x, y));
-    if (corners.every(Boolean)) {
-      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.2 * dpr;
-      g.beginPath();
-      corners.forEach((p, i) => { const [x, y] = P(p.x, p.z); i ? g.lineTo(x, y) : g.moveTo(x, y); });
-      g.closePath(); g.stroke();
-    }
-    this.pings = this.pings.filter(p => {
-      p.t += dt;
-      const [x, y] = P(p.x, p.z);
-      g.strokeStyle = `rgba(255,70,50,${1 - p.t / 3})`; g.lineWidth = 2 * dpr;
-      g.beginPath(); g.arc(x, y, (4 + (p.t % 1) * 14) * dpr, 0, 6.28); g.stroke();
-      return p.t < 3;
-    });
-  }
-}
-
 export class UI {
   constructor(game, rig, thumbs) {
     this.game = game; this.rig = rig; this.thumbs = thumbs;
@@ -166,7 +66,6 @@ export class UI {
   attach(input) {
     this.input = input;
     const g = this.game;
-    this.minimap = new Minimap($('#minimap'), g, input, this.rig);
     const nat = $('#nation');
     nat.innerHTML = `<img src="${flagUrl(g.player.nation.code)}" alt=""><span>${g.player.nation.name}</span>`;
     nat.title = `${g.player.nation.bonus}: ${g.player.nation.text} – Gegner: ${g.enemy.name}`;
@@ -188,7 +87,7 @@ export class UI {
     $('#act-home').addEventListener('click', () => { const hq = g.buildings.find(b => b.owner.isPlayer && b.type === 'hq') || g.buildings.find(b => b.owner.isPlayer); if (hq) this.rig.moveTo(hq.pos.x, hq.pos.z); });
     $('#hint-cancel').addEventListener('click', () => input.setMode(null));
     $('#hint-ok').addEventListener('click', () => { if (input.mode?.type === 'place') input.tryPlace(); });
-    g.on('notify', (text, kind, pos) => { this.toast(text, kind); if (pos) this.minimap.ping(pos); });
+    g.on('notify', (text, kind, pos) => { this.toast(text, kind); });
     g.on('changed', () => this.refresh(true));
     this.refresh(true);
   }
@@ -370,7 +269,5 @@ export class UI {
       this.refresh();
       this.updateSelInfo();
     }
-    this.mapTimer = (this.mapTimer || 0) - dt;
-    if (this.mapTimer <= 0) { this.mapTimer = 0.2; this.minimap.draw(0.2); }
   }
 }

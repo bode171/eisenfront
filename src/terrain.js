@@ -36,12 +36,16 @@ function smoothstep(e0, e1, x) {
 }
 
 // Kartenaufbau (punktsymmetrisch, damit beide Seiten fair sind)
-export const BASES = [{ x: -62, z: 62 }, { x: 62, z: -62 }];
+// Positionen sind für eine 192er-Karte angegeben und werden auf die echte Größe gestreckt
+const S = MAP.size / 192;
+const sc = p => ({ ...p, x: p.x * S, z: p.z * S });
+export const BASES = [{ x: -62, z: 62 }, { x: 62, z: -62 }].map(sc);
 const fieldsHalf = [
   { x: -34, z: 76 }, { x: -76, z: 34 }, { x: -62, z: -12 }, { x: -16, z: 12 },
-];
+  { x: -40, z: -70 }, { x: 20, z: 70 },
+].map(sc);
 export const ORE_FIELDS = [...fieldsHalf, ...fieldsHalf.map(f => ({ x: -f.x, z: -f.z }))];
-const lakesHalf = [{ x: -28, z: -42, r: 15 }, { x: -78, z: -60, r: 10 }];
+const lakesHalf = [{ x: -28, z: -42, r: 18 }, { x: -78, z: -60, r: 12 }, { x: 6, z: -84, r: 11 }].map(sc);
 const LAKES = [...lakesHalf, ...lakesHalf.map(l => ({ x: -l.x, z: -l.z, r: l.r }))];
 
 const FLAT = [
@@ -69,7 +73,8 @@ export function heightAt(x, z) {
     if (d < l.r * 1.4) h -= 5.5 * smoothstep(l.r * 1.4, l.r * 0.4, d);
   }
   const edge = Math.max(Math.abs(x), Math.abs(z));
-  if (edge > 78) { const t = (edge - 78) / 18; h += t * t * 26 + fbm(x * 0.1, z * 0.1) * 3 * t; }
+  const e0 = MAP.half - 18;
+  if (edge > e0) { const t = (edge - e0) / 18; h += t * t * 26 + fbm(x * 0.1, z * 0.1) * 3 * t; }
   return h;
 }
 
@@ -97,7 +102,7 @@ function makeGrainTexture() {
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(40, 40);
+  t.repeat.set(40 * S, 40 * S);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
@@ -192,7 +197,7 @@ export class Terrain {
   isFreeArea(x, z, r) {
     for (const b of BASES) if (Math.hypot(x - b.x, z - b.z) < 30 + r) return false;
     for (const f of ORE_FIELDS) if (Math.hypot(x - f.x, z - f.z) < 12 + r) return false;
-    if (Math.max(Math.abs(x), Math.abs(z)) > 84) return false;
+    if (Math.max(Math.abs(x), Math.abs(z)) > MAP.half - 12) return false;
     if (heightAt(x, z) < MAP.waterLevel + 0.4) return false;
     return true;
   }
@@ -202,8 +207,8 @@ export class Terrain {
     const trees = [];
     const rocks = [];
     // Waldstücke in einer Kartenhälfte, dann gespiegelt
-    for (let i = 0; i < 13; i++) {
-      const cx = (r() * 2 - 1) * 80, cz = (r() * 2 - 1) * 80;
+    for (let i = 0; i < Math.round(13 * S * S); i++) {
+      const cx = (r() * 2 - 1) * (MAP.half - 16), cz = (r() * 2 - 1) * (MAP.half - 16);
       if (cx + cz > 4) continue; // nur eine Hälfte (Diagonale), Rest gespiegelt
       const count = 6 + Math.floor(r() * 12);
       for (let j = 0; j < count; j++) {
@@ -214,8 +219,8 @@ export class Terrain {
         trees.push({ x, z, s, rot: r() * 6.28 }, { x: -x, z: -z, s, rot: r() * 6.28 });
       }
     }
-    for (let i = 0; i < 40; i++) {
-      const x = (r() * 2 - 1) * 82, z = (r() * 2 - 1) * 82;
+    for (let i = 0; i < Math.round(40 * S * S); i++) {
+      const x = (r() * 2 - 1) * (MAP.half - 14), z = (r() * 2 - 1) * (MAP.half - 14);
       if (x + z > 0 || !this.isFreeArea(x, z, 2)) continue;
       const s = 0.8 + r() * 1.8;
       rocks.push({ x, z, s, rot: r() * 6.28 }, { x: -x, z: -z, s, rot: r() * 6.28 });

@@ -1,7 +1,7 @@
 // Alle Spielwerte an einem Ort. Hier kann man das Spiel ausbalancieren.
 
 export const MAP = {
-  size: 192,        // Kantenlänge der Karte in Metern
+  size: 288,        // Kantenlänge der Karte in Metern
   cell: 2,          // Größe einer Rasterzelle (Wegfindung, Bauen, Nebel)
   waterLevel: -1.2,
 };

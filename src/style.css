@@ -68,7 +68,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--panel-solid); border-left: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
 }
-#minimap { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--line); background: #222; touch-action: none; flex-shrink: 0; }
 #tabs { display: flex; gap: 4px; }
 #tabs button { flex: 1; padding: 8px 0; border-radius: 6px; border: 1px solid var(--line); background: #1e2328; color: var(--muted); font-weight: 600; }
 #tabs button.active { background: #2b3138; color: var(--text); border-color: rgba(232, 162, 58, 0.5); }
@@ -189,9 +188,6 @@ body.can-sell #actions .s { display: inline-block; }
   #hint { white-space: normal; max-width: 92vw; font-size: 13px; }
   .item { min-height: 92px; }
   .item img { height: 50px; }
-}
-@media (max-height: 520px) {
-  #minimap { width: 60%; align-self: center; }
 }
 
 /* Scrollen in Menüs auf Touch-Geräten erlauben */

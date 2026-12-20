@@ -87,7 +87,7 @@ export class FogOfWar {
   updateTexture(dt) {
     const k = Math.min(1, dt * 6);
     for (let i = 0; i < N * N; i++) {
-      const target = !this.enabled || this.visible[i] ? 255 : this.explored[i] ? 120 : 28;
+      const target = !this.enabled || this.visible[i] ? 255 : this.explored[i] ? 255 : 28;
       const v = this.level[i] + (target - this.level[i]) * k;
       this.level[i] = v;
       const b = v | 0;
