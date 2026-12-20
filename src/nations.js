@@ -1,6 +1,6 @@
 // Die 19 Staaten der G20 als spielbare Nationen.
 // Jede Nation hat eine Teamfarbe, eine Flagge und einen eigenen Vorteil.
-import { UNITS, BUILDINGS, WEAPONS, SPECIAL, START } from './config.js';
+import { UNITS, BUILDINGS, WEAPONS, SPECIAL, START, TIMING } from './config.js';
 
 const INF = ['schuetze', 'panzerjaeger'];
 const VEH = ['spaehwagen', 'kampfpanzer', 'raketenwerfer', 'sammler'];
@@ -57,6 +57,8 @@ export function nationDefs(nation) {
     units: clone(UNITS), buildings: clone(BUILDINGS), weapons: clone(WEAPONS), special: clone(SPECIAL.artillerie),
     income: 1, prod: 1, startCredits: START.credits,
   };
+  for (const u of Object.values(d.units)) u.time *= TIMING.units;
+  for (const b of Object.values(d.buildings)) b.time *= TIMING.buildings;
   nation.apply(d);
   for (const u of Object.values(d.units)) u.hp = Math.round(u.hp);
   for (const b of Object.values(d.buildings)) b.hp = Math.round(b.hp);

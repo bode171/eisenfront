@@ -95,6 +95,9 @@ export const SPECIAL = {
 
 export const START = { credits: 4000 };
 
+// Tempo-Regler: kleiner = schneller fertig (1 = ursprüngliche Bauzeiten)
+export const TIMING = { buildings: 0.55, units: 0.6 };
+
 export const DIFFICULTY = {
   leicht: { name: 'Leicht', firstAttack: 420, income: 0.8, firstWave: 6, waveGrow: 1, think: 3.0, buildDelay: 10 },
   normal: { name: 'Normal', firstAttack: 300, income: 1.0, firstWave: 7, waveGrow: 2, think: 2.0, buildDelay: 5 },
