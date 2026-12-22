@@ -1,6 +1,29 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "eisenfront", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "--port", "5280"], "port": 5280 }
+    {
+      "name": "eisenfront",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5280"
+      ],
+      "port": 5280
+    },
+    {
+      "name": "eisenfront-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--port",
+        "5281",
+        "--strictPort",
+        "--base",
+        "/eisenfront/"
+      ],
+      "port": 5281
+    }
   ]
 }

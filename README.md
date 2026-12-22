@@ -6,6 +6,8 @@ installiert werden (PWA).
 
 ## Spielen
 
+- **Im Internet:** https://bode171.github.io/eisenfront/ (läuft nach dem ersten Laden auch offline).
+  Jeder Push auf `main` veröffentlicht automatisch die neue Version.
 - **Am PC:** Doppelklick auf `Eisenfront starten.bat`. Der Browser öffnet sich mit dem Spiel.
 - **Auf iPad/iPhone (gleiches WLAN):** Nach dem Start zeigt das schwarze Fenster eine Zeile
   `Network: http://192.168.…:5280`. Diese Adresse in Safari öffnen.
