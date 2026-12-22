@@ -8,7 +8,7 @@ installiert werden (PWA).
 
 - **Am PC:** Doppelklick auf `Eisenfront starten.bat`. Der Browser öffnet sich mit dem Spiel.
 - **Auf iPad/iPhone (gleiches WLAN):** Nach dem Start zeigt das schwarze Fenster eine Zeile
-  `Network: http://192.168.…:5173`. Diese Adresse in Safari öffnen.
+  `Network: http://192.168.…:5280`. Diese Adresse in Safari öffnen.
 
 Voraussetzung am PC: [Node.js](https://nodejs.org) (ist bereits installiert).
 
