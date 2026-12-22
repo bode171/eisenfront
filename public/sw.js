@@ -28,7 +28,7 @@ self.addEventListener('fetch', (e) => {
     const c = await caches.open(CACHE);
     // Seite selbst: zuerst Netz (für Updates). Dateien mit Versionsnamen: zuerst Zwischenspeicher.
     if (!page) {
-      const hit = await c.match(req);
+      const hit = await c.match(req, { ignoreVary: true });
       if (hit) return hit;
     }
     try {
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (e) => {
       if (res.ok) e.waitUntil(c.put(page ? './' : req, res.clone()));
       return res;
     } catch (err) {
-      const hit = page && await c.match('./');
+      const hit = page && await c.match('./', { ignoreVary: true });
       if (hit) return hit;
       throw err;
     }
